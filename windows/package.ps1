@@ -4,17 +4,24 @@
 #
 #   pwsh windows/package.ps1
 #
-# GitHub does this for you (.github/workflows/windows.yml).
+# GitHub does this for you (.github/workflows/windows.yml): it gathers the
+# files with -Dir and -NoZip, signs the programs, then zips them.
 param(
     [string]$Exe = "rust/target/release/kdtv.exe",
-    [string]$Out = "kdtv-windows.zip"
+    [string]$Out = "kdtv-windows.zip",
+    # Where the files are gathered (a temporary folder by default).
+    [string]$Dir,
+    # Gather the files only; the zip is made after signing.
+    [switch]$NoZip
 )
 $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"
 
 $work = Join-Path ([IO.Path]::GetTempPath()) "kdtv-package"
 Remove-Item $work -Recurse -Force -ErrorAction SilentlyContinue
-$dir = Join-Path $work "kdtv"
+New-Item -ItemType Directory -Force $work | Out-Null
+$dir = if ($Dir) { $Dir } else { Join-Path $work "kdtv" }
+Remove-Item $dir -Recurse -Force -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force $dir | Out-Null
 Copy-Item $Exe $dir
 
@@ -45,8 +52,12 @@ Get-ChildItem $mpvExe.DirectoryName -Filter *.dll | Copy-Item -Destination $dir
 
 Copy-Item (Join-Path $PSScriptRoot "README.txt") $dir
 Copy-Item (Join-Path $PSScriptRoot "cheatsheet.pdf") $dir
+Get-ChildItem $dir | Format-Table Name, Length
+if ($NoZip) {
+    Write-Host "Gathered in $dir"
+    exit 0
+}
 Remove-Item $Out -ErrorAction SilentlyContinue
 # The files sit at the top of the zip: Windows' Extract All already makes a folder.
 Compress-Archive -Path (Join-Path $dir '*') -DestinationPath $Out
-Get-ChildItem $dir | Format-Table Name, Length
 Write-Host "Made $Out ($([math]::Round((Get-Item $Out).Length / 1MB)) MB)"
