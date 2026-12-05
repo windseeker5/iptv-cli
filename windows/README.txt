@@ -5,7 +5,7 @@ Live TV, movies and series from your IPTV provider: watch, record, schedule
 recordings and download.
 
 START
-  1. Unzip this folder anywhere (Documents is fine).
+  1. Right-click the zip, Extract All, Extract (Documents is fine).
   2. Double-click kdtv.exe.
   3. The first time, type the login your provider gave you: the server
      address, your username and your password. kdtv checks it and downloads

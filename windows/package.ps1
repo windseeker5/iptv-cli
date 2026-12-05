@@ -46,6 +46,7 @@ Get-ChildItem $mpvExe.DirectoryName -Filter *.dll | Copy-Item -Destination $dir
 Copy-Item (Join-Path $PSScriptRoot "README.txt") $dir
 Copy-Item (Join-Path $PSScriptRoot "cheatsheet.pdf") $dir
 Remove-Item $Out -ErrorAction SilentlyContinue
-Compress-Archive -Path $dir -DestinationPath $Out
+# The files sit at the top of the zip: Windows' Extract All already makes a folder.
+Compress-Archive -Path (Join-Path $dir '*') -DestinationPath $Out
 Get-ChildItem $dir | Format-Table Name, Length
 Write-Host "Made $Out ($([math]::Round((Get-Item $Out).Length / 1MB)) MB)"
