@@ -17,7 +17,7 @@ function Check($ok, $text) {
 $root = Join-Path ([IO.Path]::GetTempPath()) "kdtv-smoke"
 Remove-Item $root -Recurse -Force -ErrorAction SilentlyContinue
 Expand-Archive $Zip $root
-$app = Join-Path $root "kdtv"
+$app = $root  # kdtv.exe at the top of the zip, no folder inside
 $kdtv = Join-Path $app "kdtv.exe"
 function Kd { & $kdtv @args }
 function KdJson { ((& $kdtv --json @args) -join "`n") | ConvertFrom-Json }

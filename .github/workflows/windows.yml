@@ -1,6 +1,12 @@
 # kdtv for Windows: built, checked and tested on a real Windows machine, then
-# packed into kdtv-windows.zip with FFmpeg, mpv and yt-dlp. A tag like
-# windows-v1 also publishes the zip as a GitHub Release.
+# packed into kdtv-windows.zip with FFmpeg and mpv. A tag like windows-v2 also
+# publishes the zip as a GitHub Release.
+#
+# Signing: with the repository variable WINDOWS_SIGNING set to "on", a
+# release (windows-v* tag, or a run started by hand) signs kdtv, FFmpeg,
+# FFprobe and mpv with Ken's Azure Artifact Signing certificate, so Windows'
+# Smart App Control lets them run. GitHub signs in to Azure through the
+# "signing" environment (OpenID Connect, no password stored).
 name: Windows
 
 on:
@@ -14,10 +20,14 @@ on:
 
 permissions:
   contents: write
+  id-token: write
 
 jobs:
   windows:
     runs-on: windows-latest
+    environment: signing
+    env:
+      SIGN: ${{ vars.WINDOWS_SIGNING == 'on' && (startsWith(github.ref, 'refs/tags/windows-v') || github.event_name == 'workflow_dispatch') }}
     defaults:
       run:
         shell: pwsh
@@ -40,10 +50,40 @@ jobs:
         working-directory: rust
         run: cargo build --release
 
-      - name: Pack the zip
+      - name: Gather the files
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: ./windows/package.ps1
+        run: ./windows/package.ps1 -Dir "${{ github.workspace }}\dist\kdtv" -NoZip
+
+      - name: Sign in to Azure
+        if: env.SIGN == 'true'
+        uses: azure/login@v3
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      # Only the programs: the one DLL (d3dcompiler_43) is already signed by Microsoft.
+      - name: Sign the programs
+        if: env.SIGN == 'true'
+        uses: azure/artifact-signing-action@v2
+        with:
+          endpoint: https://eus.codesigning.azure.net/
+          signing-account-name: kdtv-signing
+          certificate-profile-name: kdtvwindows
+          files-folder: ${{ github.workspace }}\dist\kdtv
+          files-folder-filter: exe
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+      - name: Check the signatures
+        if: env.SIGN == 'true'
+        run: |
+          $bad = Get-ChildItem dist\kdtv -Filter *.exe | Get-AuthenticodeSignature | Where-Object { $_.Status -ne 'Valid' }
+          Get-ChildItem dist\kdtv -Filter *.exe | Get-AuthenticodeSignature | Format-Table Path, Status, @{ n = 'Signer'; e = { $_.SignerCertificate.Subject } } -AutoSize
+          if ($bad) { throw "Not signed: $($bad.Path -join ', ')" }
+
+      - name: Zip
+        run: Compress-Archive -Path dist\kdtv\* -DestinationPath kdtv-windows.zip
       - name: Test the zip end to end
         run: ./windows/test/smoke.ps1 -Zip kdtv-windows.zip
 
