@@ -77,11 +77,13 @@ console: `icons = false` in `kdtv.toml`.
 ## Windows: kdtv lite
 
 For a friend or family member on Windows: watch, record now, schedule and
-download, with their own provider account. No JP, restream, Jellyfin, Discord
-or Docker.
+download, with their own provider account. No JP, restream, Jellyfin, Discord,
+Docker or YouTube (so the zip carries no yt-dlp to keep up to date and sign).
 
 - **Get it**: the zip from GitHub Releases (`kdtv-windows.zip`): `kdtv.exe`
-  with FFmpeg, mpv and yt-dlp inside. Unzip, double-click `kdtv.exe`.
+  with FFmpeg and mpv inside, plus `cheatsheet.pdf` (every key, kdtv and the
+  player, on one printable page; made from `windows/cheatsheet.html`). Unzip,
+  double-click `kdtv.exe`.
 - **First launch**: a screen asks for the provider's server, username and
   password, checks them and downloads the lists. `e` in Account changes them.
 - **Files**: login and lists in `%LOCALAPPDATA%\kdtv`; recordings in

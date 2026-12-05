@@ -30,6 +30,8 @@ pub fn play(cfg: &Config, title: &str, target: Target) -> Result<()> {
     let mut child = Command::new("mpv")
         .arg(format!("--force-media-title={title}"))
         .arg("--really-quiet")
+        // Subtitles and closed captions start hidden; v shows them.
+        .arg("--sub-visibility=no")
         .arg(&source)
         .stdin(Stdio::null())
         .stdout(Stdio::null())

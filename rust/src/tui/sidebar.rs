@@ -2,7 +2,7 @@
 //! provider's one stream in plain words at the bottom.
 
 use super::theme::*;
-use super::{App, Focus, Section, SECTIONS};
+use super::{App, Focus, Section};
 use crate::downloads::{Source, State};
 use ratatui::layout::{Constraint, Layout, Rect};
 use ratatui::style::{Color, Style};
@@ -28,8 +28,9 @@ impl App {
             ]),
             Line::raw(""),
         ];
-        for (i, section) in SECTIONS.iter().enumerate() {
-            if i == 4 || i == 7 {
+        for section in self.sections() {
+            // Three groups: finding something, what kdtv made, kdtv itself.
+            if matches!(section, Section::Recordings | Section::Account) {
                 lines.push(Line::raw(""));
             }
             let (glyph, name, count, color) = self.section_label(*section);

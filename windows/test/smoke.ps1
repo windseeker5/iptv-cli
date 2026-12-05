@@ -35,7 +35,8 @@ Kd --version
 $check = KdJson check
 Check ($check | Where-Object { $_.what -eq "ffmpeg" -and $_.ok }) "ffmpeg found next to kdtv.exe"
 Check ($check | Where-Object { $_.what -eq "mpv" -and $_.ok }) "mpv found next to kdtv.exe"
-Check ($check | Where-Object { $_.what -eq "yt-dlp" -and $_.ok }) "yt-dlp found next to kdtv.exe"
+Check (-not ($check | Where-Object { $_.what -eq "yt-dlp" })) "no yt-dlp needed (no YouTube on Windows)"
+Check (Test-Path (Join-Path $app "cheatsheet.pdf")) "the cheat sheet is in the zip"
 Check (-not ($check | Where-Object { $_.what -eq "systemctl" })) "no systemd needed"
 
 Step "A pretend provider"

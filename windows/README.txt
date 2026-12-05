@@ -1,8 +1,8 @@
 kdtv for Windows
 ================
 
-Live TV, movies, series and YouTube from your IPTV provider: watch, record,
-schedule recordings and download.
+Live TV, movies and series from your IPTV provider: watch, record, schedule
+recordings and download.
 
 START
   1. Unzip this folder anywhere (Documents is fine).
@@ -12,10 +12,12 @@ START
      your channels, movies and TV guide (about a minute).
 
 KEYS
+  Print cheatsheet.pdf (in this folder): every key on one page.
   Arrows to move, Enter to open or watch, Esc to go back.
-  1 to 9 jump to a section, / searches, ? shows every key, q quits.
+  1 to 8 jump to a section, / searches, ? shows every key, q quits.
   On a channel: Enter watch, r record, n record the next show.
   On a movie or episode: Enter watch, d download.
+  In the player: f full screen (Esc leaves it), v subtitles, q closes it.
 
 WHERE THINGS GO
   Recordings:  your Videos folder, in kdtv
@@ -34,11 +36,11 @@ ONE CONNECTION
   watch, then pick up where they stopped.
 
 CHANGE YOUR LOGIN
-  Account (8), then e.
+  Account (7), then e.
 
 IF SOMETHING GOES WRONG
-  Status (9) shows what kdtv did today. Take a screenshot and send it.
+  Status (8) shows what kdtv did today. Take a screenshot and send it.
   The details are in %LOCALAPPDATA%\kdtv\data\logs.
 
-Included programs: FFmpeg (ffmpeg.org), mpv (mpv.io) and yt-dlp
-(github.com/yt-dlp/yt-dlp), free software under their own licenses.
+Included programs: FFmpeg (ffmpeg.org) and mpv (mpv.io), free software under
+their own licenses.
