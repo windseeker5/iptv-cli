@@ -1,5 +1,5 @@
-# Build kdtv-windows.zip: kdtv.exe plus the programs it uses (FFmpeg, mpv,
-# yt-dlp) and a short how-to. Run on Windows from the repository root, after
+# Build kdtv-windows.zip: kdtv.exe plus the programs it uses (FFmpeg, mpv),
+# a short how-to and the printable cheat sheet. Run on Windows from the repository root, after
 # `cargo build --release` in rust/:
 #
 #   pwsh windows/package.ps1
@@ -43,11 +43,8 @@ if (-not $mpvExe) { throw "mpv.exe is not in $($asset.name)" }
 Copy-Item $mpvExe.FullName $dir
 Get-ChildItem $mpvExe.DirectoryName -Filter *.dll | Copy-Item -Destination $dir
 
-# yt-dlp: YouTube search and downloads.
-Write-Host "yt-dlp..."
-Invoke-WebRequest "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe" -OutFile (Join-Path $dir "yt-dlp.exe")
-
 Copy-Item (Join-Path $PSScriptRoot "README.txt") $dir
+Copy-Item (Join-Path $PSScriptRoot "cheatsheet.pdf") $dir
 Remove-Item $Out -ErrorAction SilentlyContinue
 Compress-Archive -Path $dir -DestinationPath $Out
 Get-ChildItem $dir | Format-Table Name, Length

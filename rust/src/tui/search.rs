@@ -34,6 +34,8 @@ pub struct Search {
     youtube: YouTubeState,
     /// Set when the user asked to search YouTube too.
     pub wants_youtube: Option<String>,
+    /// Windows (lite): no YouTube.
+    pub lite: bool,
 }
 
 #[derive(Clone)]
@@ -100,6 +102,9 @@ impl Search {
                 None => (c.name.clone(), c.category.clone().unwrap_or_default()),
             };
             rows.row(Hit::Channel(i), pair(&name, &what));
+        }
+        if self.lite {
+            return rows;
         }
         rows.header("YOUTUBE");
         match &self.youtube {
@@ -188,7 +193,7 @@ impl App {
             spans.push(Span::styled("▏", Style::new().fg(ACCENT)));
         }
         if self.search.query.is_empty() {
-            spans.push(dim("live · movies · series · YouTube"));
+            spans.push(dim(if self.search.lite { "live · movies · series" } else { "live · movies · series · YouTube" }));
         }
         let box_style = Style::new().fg(if focused { ACCENT } else { BORDER });
         f.render_widget(Paragraph::new(Line::from(spans)).block(Block::bordered().border_type(BorderType::Rounded).border_style(box_style)), input);

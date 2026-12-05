@@ -36,7 +36,7 @@ impl App {
 
         rows.header(&format!("IN THE QUEUE · {}", queue.len()));
         if queue.is_empty() {
-            rows.note("Nothing to download. Press d on a movie, an episode or a YouTube video.");
+            rows.note(if self.cfg.lite { "Nothing to download. Press d on a movie or an episode." } else { "Nothing to download. Press d on a movie, an episode or a YouTube video." });
         }
         for i in queue {
             rows.row(i, self.job_line(i, w));

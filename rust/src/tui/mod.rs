@@ -74,6 +74,18 @@ const SECTIONS: [Section; 9] = [
     Section::Status,
 ];
 
+/// The Windows (lite) menu: no YouTube, so the zip doesn't need yt-dlp.
+const LITE_SECTIONS: [Section; 8] = [
+    Section::Search,
+    Section::MyList,
+    Section::All,
+    Section::Recordings,
+    Section::Downloads,
+    Section::Library,
+    Section::Account,
+    Section::Status,
+];
+
 #[derive(Clone, Copy, PartialEq)]
 enum Focus {
     Sidebar,
@@ -179,6 +191,7 @@ impl App {
             auto_refreshed: None,
         };
         app.watch.lite = app.cfg.lite;
+        app.search.lite = app.cfg.lite;
         app.watch.reset(&app.db, &app.cfg);
         app
     }
@@ -548,8 +561,10 @@ impl App {
                 self.focus = Focus::List;
             }
             KeyCode::Char(c @ '1'..='9') => {
-                self.open_section(SECTIONS[c as usize - '1' as usize]);
-                self.focus = Focus::List;
+                if let Some(section) = self.sections().get(c as usize - '1' as usize) {
+                    self.open_section(*section);
+                    self.focus = Focus::List;
+                }
             }
             KeyCode::Tab | KeyCode::BackTab => {
                 self.focus = if self.focus == Focus::Sidebar { Focus::List } else { Focus::Sidebar };
@@ -559,11 +574,21 @@ impl App {
         }
     }
 
+    /// The menu, in order: number keys 1… jump to these.
+    fn sections(&self) -> &'static [Section] {
+        if self.cfg.lite {
+            &LITE_SECTIONS
+        } else {
+            &SECTIONS
+        }
+    }
+
     fn sidebar_key(&mut self, key: KeyEvent) {
-        let at = SECTIONS.iter().position(|s| *s == self.section).unwrap_or(0);
+        let sections = self.sections();
+        let at = sections.iter().position(|s| *s == self.section).unwrap_or(0);
         match key.code {
-            KeyCode::Up | KeyCode::Char('k') => self.open_section(SECTIONS[(at + SECTIONS.len() - 1) % SECTIONS.len()]),
-            KeyCode::Down | KeyCode::Char('j') => self.open_section(SECTIONS[(at + 1) % SECTIONS.len()]),
+            KeyCode::Up | KeyCode::Char('k') => self.open_section(sections[(at + sections.len() - 1) % sections.len()]),
+            KeyCode::Down | KeyCode::Char('j') => self.open_section(sections[(at + 1) % sections.len()]),
             KeyCode::Right | KeyCode::Enter | KeyCode::Char('l') => self.focus = Focus::List,
             _ => {}
         }

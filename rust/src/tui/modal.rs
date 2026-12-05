@@ -112,7 +112,7 @@ impl Modal {
         let key = |k: &str, what: &str| Line::from(vec![Span::styled(format!("{k:<12}"), Style::new().fg(ACCENT).bold()), Span::raw(what.to_string())]);
         let mut lines = vec![
             heading("EVERYWHERE"),
-            key("1 … 9", "jump to a section (Search is 1, Status is 9)"),
+            key(if lite { "1 … 8" } else { "1 … 9" }, if lite { "jump to a section (Search is 1, Status is 8)" } else { "jump to a section (Search is 1, Status is 9)" }),
             key("/", "search"),
             key("tab", "switch between the menu and the list"),
             key("↑ ↓  → ←", "move · open · go back"),
@@ -129,11 +129,17 @@ impl Modal {
             key("↵  d", "movie or episode: watch · download"),
             key("[  ]", "previous / next season"),
             key("s  D", "download this season · every season"),
-            Line::raw(""),
-            heading("YOUTUBE"),
-            key("↵  d", "watch · download (1080p, plays everywhere)"),
-            key("D", "download the best quality, 4K when there is one (for Resolve)"),
-            key("a", "download the audio only (mp3)"),
+        ]);
+        if !lite {
+            lines.extend([
+                Line::raw(""),
+                heading("YOUTUBE"),
+                key("↵  d", "watch · download (1080p, plays everywhere)"),
+                key("D", "download the best quality, 4K when there is one (for Resolve)"),
+                key("a", "download the audio only (mp3)"),
+            ]);
+        }
+        lines.extend([
             Line::raw(""),
             heading("RECORDINGS · DOWNLOADS · ACCOUNT"),
             key("x", "stop a recording · cancel a download"),
@@ -141,8 +147,15 @@ impl Modal {
             key("space  d", "pause or resume a schedule · delete it"),
             key("u  g", "update the channel list · the TV guide"),
             Line::raw(""),
-            Line::from(dim("any key to close")),
+            heading("IN THE PLAYER"),
+            key("f  esc", "full screen · leave full screen"),
+            key("v", "subtitles on · off (they start off)"),
+            key("space  q", "pause · close the player"),
         ]);
+        if lite {
+            lines.extend([Line::raw(""), Line::from(dim("Print cheatsheet.pdf, next to kdtv.exe, to keep every key at hand."))]);
+        }
+        lines.extend([Line::raw(""), Line::from(dim("any key to close"))]);
         Modal::Message { title: "Keys".into(), lines, color: ACCENT }
     }
 

@@ -1,0 +1,122 @@
+<!doctype html>
+<!--
+  kdtv cheat sheet (design A, "Paper"): one US Letter page, shipped in the
+  Windows zip as cheatsheet.pdf. After changing it, make the PDF again:
+
+    chromium --headless --no-pdf-header-footer --virtual-time-budget=5000 \
+      --print-to-pdf=windows/cheatsheet.pdf windows/cheatsheet.html
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>kdtv keys</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@700&display=swap">
+<style>
+  @page { size: letter; margin: 0; }
+  :root {
+    --ink: #17201f; --muted: #56676a; --teal: #0f9e8a; --cap-line: #b8cfcc; --cap-bg: #f4fbfa; --tint: #eaf8f6; --rule: #dbe5e4;
+    --body: "Atkinson Hyperlegible", "Segoe UI", Arial, sans-serif;
+    --mono: "JetBrains Mono", Consolas, "DejaVu Sans Mono", monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #fff; color: var(--ink); font-family: var(--body); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .page { width: 8.5in; height: 11in; padding: 0.6in 0.65in 0.5in; display: flex; flex-direction: column; gap: 0.3in; overflow: hidden; font-size: 12pt; line-height: 1.3; }
+
+  .top { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 3pt solid var(--teal); padding-bottom: 0.14in; }
+  .top h1 { margin: 0; font-family: var(--mono); font-size: 34pt; letter-spacing: -0.02em; line-height: 1; }
+  .top h1 i { font-style: normal; color: var(--teal); }
+  .top p { margin: 0; color: var(--muted); text-align: right; font-size: 11pt; }
+
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0.28in 0.4in; }
+  h2 { margin: 0 0 0.07in; color: var(--teal); font-size: 10.5pt; letter-spacing: 0.14em; text-transform: uppercase; }
+  .row { display: grid; grid-template-columns: 0.95in 1fr; gap: 0.1in; align-items: center; padding: 0.045in 0; }
+  .keys { display: flex; gap: 4pt; flex-wrap: wrap; }
+  .keys span { font-family: var(--mono); font-weight: 700; font-size: 10pt; white-space: nowrap; border: 1.2pt solid var(--cap-line); border-bottom-width: 2.6pt; border-radius: 4pt; padding: 0.5pt 5pt; background: var(--cap-bg); }
+  .note { color: var(--muted); font-size: 10pt; margin-top: 0.05in; }
+
+  .player { background: var(--tint); border-radius: 9pt; padding: 0.2in 0.25in 0.18in; }
+  .player .split { display: grid; grid-template-columns: 1fr 1fr; gap: 0 0.4in; }
+
+  .sections { display: flex; flex-wrap: wrap; gap: 4pt 14pt; font-size: 10.5pt; }
+  .sections b { font-family: var(--mono); color: var(--teal); margin-right: 3pt; }
+  .foot { margin-top: auto; border-top: 1pt solid var(--rule); padding-top: 0.12in; display: flex; justify-content: space-between; color: var(--muted); font-size: 9.5pt; }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="top">
+    <h1>kd<i>tv</i> keys</h1>
+    <p>Print me.<br>Keep me next to the computer.</p>
+  </div>
+
+  <div class="cols">
+    <section>
+      <h2>Getting around</h2>
+      <div class="row"><div class="keys"><span>↑</span><span>↓</span></div>move</div>
+      <div class="row"><div class="keys"><span>Enter</span><span>→</span></div>open</div>
+      <div class="row"><div class="keys"><span>Esc</span><span>←</span></div>go back</div>
+      <div class="row"><div class="keys"><span>1 … 8</span></div>jump to a section (below)</div>
+      <div class="row"><div class="keys"><span>Tab</span></div>menu ↔ list</div>
+      <div class="row"><div class="keys"><span>?</span></div>every key, on screen</div>
+      <div class="row"><div class="keys"><span>q</span></div>quit kdtv</div>
+    </section>
+
+    <section>
+      <h2>Find &amp; watch</h2>
+      <div class="row"><div class="keys"><span>/</span></div>search channels, movies, series</div>
+      <div class="row"><div class="keys"><span>Enter</span></div>watch</div>
+      <div class="row"><div class="keys"><span>f</span></div>add to My list · remove it</div>
+      <div class="note">Type a few letters of a team, a channel or a title.</div>
+    </section>
+
+    <section>
+      <h2>Record</h2>
+      <div class="row"><div class="keys"><span>r</span></div>record: this show, the next ones, or a time</div>
+      <div class="row"><div class="keys"><span>n</span></div>record the next show</div>
+      <div class="row"><div class="keys"><span>x</span></div>stop a recording (in Recordings)</div>
+      <div class="note">Scheduled recordings run only while kdtv is open and the computer is on.</div>
+    </section>
+
+    <section>
+      <h2>Download</h2>
+      <div class="row"><div class="keys"><span>d</span></div>this movie or episode</div>
+      <div class="row"><div class="keys"><span>s</span><span>D</span></div>this season · every season</div>
+      <div class="row"><div class="keys"><span>[</span><span>]</span></div>previous · next season</div>
+      <div class="row"><div class="keys"><span>x</span><span>c</span></div>cancel · clear finished (in Downloads)</div>
+    </section>
+  </div>
+
+  <section class="player">
+    <h2>In the player</h2>
+    <div class="split">
+      <div>
+        <div class="row"><div class="keys"><span>f</span></div>full screen</div>
+        <div class="row"><div class="keys"><span>Esc</span></div>leave full screen</div>
+        <div class="row"><div class="keys"><span>v</span></div>subtitles on · off</div>
+        <div class="row"><div class="keys"><span>Space</span></div>pause · play</div>
+      </div>
+      <div>
+        <div class="row"><div class="keys"><span>←</span><span>→</span></div>back · ahead 5 seconds</div>
+        <div class="row"><div class="keys"><span>9</span><span>0</span></div>volume down · up</div>
+        <div class="row"><div class="keys"><span>m</span></div>mute</div>
+        <div class="row"><div class="keys"><span>q</span></div>close the player</div>
+      </div>
+    </div>
+    <div class="note">Subtitles start off. The player window must be in front for these keys to work.</div>
+  </section>
+
+  <section>
+    <h2>Sections</h2>
+    <div class="sections">
+      <span><b>1</b>Search</span><span><b>2</b>My list</span><span><b>3</b>All</span><span><b>4</b>Recordings</span>
+      <span><b>5</b>Downloads</span><span><b>6</b>Library</span><span><b>7</b>Account</span><span><b>8</b>Status</span>
+    </div>
+  </section>
+
+  <div class="foot">
+    <span>Recordings and downloads go to your Videos folder, in kdtv.</span>
+    <span>Something wrong? Status (8), take a screenshot.</span>
+  </div>
+</div>
+</body>
+</html>

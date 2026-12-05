@@ -63,9 +63,9 @@ pub fn run(cfg: &Config, json: bool) -> Result<()> {
         ("ffmpeg", "-version", true, "records and restreams"),
         ("curl", "--version", true, "talks to the provider and downloads"),
         ("mpv", "--version", false, "plays channels, movies and files"),
-        ("yt-dlp", "--version", false, "YouTube search and downloads"),
     ];
     if !cfg.lite {
+        tools.push(("yt-dlp", "--version", false, "YouTube search and downloads"));
         tools.push(("systemctl", "--version", true, "runs recordings, the restream and downloads in the background"));
         tools.push(("docker", "--version", false, "only for the NGINX restream and other containers"));
     }
