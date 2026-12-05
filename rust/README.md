@@ -100,7 +100,7 @@ Docker or YouTube (so the zip carries no yt-dlp to keep up to date and sign).
 - **Signing**: Windows 11's Smart App Control blocks unsigned programs. With
   the repository variable `WINDOWS_SIGNING=on`, a release signs kdtv, FFmpeg,
   FFprobe and mpv with Ken's Azure Artifact Signing account (`kdtv-signing`,
-  certificate profile `kdtv`), signing in through the GitHub environment
+  certificate profile `kdtvwindows`), signing in through the GitHub environment
   `signing`. Timestamped signatures stay valid after the subscription ends;
   turn the variable off then, or releases fail at signing.
 

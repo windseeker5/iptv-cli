@@ -69,7 +69,7 @@ jobs:
         with:
           endpoint: https://eus.codesigning.azure.net/
           signing-account-name: kdtv-signing
-          certificate-profile-name: kdtv
+          certificate-profile-name: kdtvwindows
           files-folder: ${{ github.workspace }}\dist\kdtv
           files-folder-filter: exe
           file-digest: SHA256
