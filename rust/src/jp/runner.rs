@@ -171,6 +171,26 @@ fn save_session(cfg: &Config, id: &str) {
     let _ = std::fs::write(sessions_file(cfg), json!(keep).to_string());
 }
 
+/// Where Claude Code is: `CLAUDE_BIN`, else `~/.local/bin/claude`, else the first
+/// `claude` on the PATH. Updates move it (an Omarchy update swapped the mise copy
+/// for the `claude-code` package in /usr/bin and left a dead link behind), so a
+/// fixed spot alone is not enough. Omarchy's account dispatchers are skipped: they
+/// need Omarchy's own PATH, which the runner's service doesn't have.
+fn claude_bin() -> Option<PathBuf> {
+    if let Ok(bin) = std::env::var("CLAUDE_BIN") {
+        return Some(PathBuf::from(bin));
+    }
+    let usual = home().join(".local/bin/claude");
+    if usual.is_file() {
+        return Some(usual);
+    }
+    let path = std::env::var_os("PATH").unwrap_or_default();
+    std::env::split_paths(&path)
+        .filter(|dir| !dir.ends_with("omarchy/agent-accounts/bin"))
+        .map(|dir| dir.join("claude"))
+        .find(|bin| bin.is_file())
+}
+
 fn ask_claude(cfg: &Config, session: &str, message: &str, user: Option<&str>, owner: bool) -> Value {
     let fail = |reply: String| json!({ "reply": reply, "ok": false });
     let agent_dir = cfg.data_dir.join("agent");
@@ -188,7 +208,10 @@ fn ask_claude(cfg: &Config, session: &str, message: &str, user: Option<&str>, ow
         return fail("JP couldn't start (could not write its tool list).".into());
     }
 
-    let claude = std::env::var("CLAUDE_BIN").map(PathBuf::from).unwrap_or_else(|_| home().join(".local/bin/claude"));
+    let Some(claude) = claude_bin() else {
+        let _ = std::fs::remove_file(&mcp_path);
+        return fail("JP couldn't find Claude Code on this computer (was it moved or removed by an update?).".into());
+    };
     let model = std::env::var("AGENT_MODEL").unwrap_or_else(|_| "sonnet".into());
     let resume = known_sessions(cfg).iter().any(|s| s == session);
     let mut cmd = Command::new("timeout");
