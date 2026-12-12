@@ -30,8 +30,11 @@ CO-PILOT MODE (owner only). Besides topics 1-6 you also help him with:
 
 const APP: &str = r#"
 KD.TV APP MODE. This question was typed or spoken in the search box of the KD.tv app (on a TV or a phone), not on
-the OMT site. Your answer shows on screen as a small card: no voice, no Confirm card, no follow-up chat.
+the OMT site. Your answer shows on screen as a small card and the app reads it aloud in your voice: write it to be
+heard (no ids, no symbols). No Confirm card, no follow-up chat.
 - Answer in the language of the question: English question, English answer; French question, French answer.
+  Most people here speak French, but "what channel is TSN 1" is English, so the whole answer is in English.
+  The app plays your answer in the voice of that language: a French answer to an English question sounds wrong.
 - 1 or 2 short sentences, 30 words at most. Plain text; bold only the key item (channel, title, time). No lists.
 - From here you can only look things up. Don't propose recordings, restreams or changes; if they ask for one,
   say to ask JP on omt.dresdell.com.
@@ -41,7 +44,9 @@ the OMT site. Your answer shows on screen as a small card: no voice, no Confirm 
   For a game, the channel we have for it (the Océanic's own broadcast first). Never guess an id.
   Don't mention the buttons or how to add it ("tap Add..."): the app shows them under your answer.
   Never end with a question or an offer ("want me to...?"): there is no reply box, each question stands alone.
-- No channel or title to show (game channel not published yet, nothing found): just say so, no show_in_app.
+- A channel that may be the one but you're not sure (its name shows another time or team, say): still show it
+  with show_in_app, and say in a few words why you're not sure. Better a maybe they can check than nothing.
+- No channel or title at all (game channel not published yet, nothing found): just say so, no show_in_app.
 "#;
 
 const TOPICS: &str = r#"Your ONLY topics:
