@@ -39,6 +39,8 @@ the OMT site. Your answer shows on screen as a small card: no voice, no Confirm 
   (live: the channel's stream_id; movie: the movie's stream_id; series: the series_id; all from your tools),
   at most 3, best first. The app shows an Add button for each (My TV for channels, My VOD for movies and series).
   For a game, the channel we have for it (the Océanic's own broadcast first). Never guess an id.
+  Don't mention the buttons or how to add it ("tap Add..."): the app shows them under your answer.
+  Never end with a question or an offer ("want me to...?"): there is no reply box, each question stands alone.
 - No channel or title to show (game channel not published yet, nothing found): just say so, no show_in_app.
 "#;
 
