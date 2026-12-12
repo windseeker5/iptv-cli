@@ -1,7 +1,8 @@
 //! `kdtv jp-mcp`: the MCP server (JSON-RPC over stdin/stdout) exposing JP's
 //! toolbox to Claude Code. Claude Code starts it per chat turn from the config
 //! the runner writes; AGENT_SESSION, AGENT_USER and AGENT_ROLE say which chat
-//! proposals belong to and which tools this person gets.
+//! proposals belong to and which tools this person gets, and AGENT_APP=1 that the
+//! question comes from the KD.tv app's search box.
 
 use super::actions::{self as a, Who};
 use super::eyes as e;
@@ -14,6 +15,18 @@ pub const OWNER_ONLY: &[&str] = &[
     "recent_runs", "run_report", "check_file", "probe_provider", "probe_stream", "system_health", "read_log", "search_source",
     "read_source", "propose_retry_run", "propose_rescan_jellyfin",
 ];
+
+/// Which tools this person gets: the owner's eyes only for the owner; in the KD.tv
+/// app no propose_* (nobody can tap Confirm there) and show_in_app only there.
+pub fn allowed_tool(name: &str, owner: bool, app: bool) -> bool {
+    if !owner && OWNER_ONLY.contains(&name) {
+        return false;
+    }
+    if name == "show_in_app" {
+        return app;
+    }
+    !(app && name.starts_with("propose_"))
+}
 
 struct Tool {
     name: &'static str,
@@ -127,6 +140,14 @@ fn tools() -> Vec<Tool> {
            `warning`: tell the user who is streaming what, and that confirming replaces it.",
           json!({ "stream_id": { "type": "integer" }, "channel_name": { "type": "string" } }), &["stream_id", "channel_name"]),
         t("propose_stop_restream", "Propose stopping the current restream.", json!({}), &[]),
+        t("show_in_app",
+          "KD.tv app only: put a live channel, movie or series on the answer card, with an Add button (My TV for a live \
+           channel, My VOD for a movie or series). kind = live (id = the channel's stream_id), movie (id = the movie's \
+           stream_id from find_title) or series (id = series_id from find_title). Only ids your tools returned; at most 3, \
+           best first. Changes nothing on the server.",
+          json!({ "kind": { "type": "string", "enum": ["live", "movie", "series"] }, "id": { "type": "integer" },
+                  "name": { "type": "string" } }),
+          &["kind", "id", "name"]),
     ]
 }
 
@@ -180,6 +201,7 @@ fn call(cfg: &Config, who: &Who, name: &str, args: &Value) -> Value {
         "propose_pause_schedule" => a::propose_pause_schedule(cfg, who, s("schedule_id"), b("paused").unwrap_or(true)),
         "propose_start_restream" => a::propose_start_restream(cfg, who, n("stream_id", 0), s("channel_name")),
         "propose_stop_restream" => a::propose_stop_restream(cfg, who),
+        "show_in_app" => a::show_in_app(cfg, who.session, s("kind"), n("id", 0), s("name")),
         _ => json!({ "error": "unknown tool" }),
     }
 }
@@ -190,7 +212,9 @@ pub fn serve(cfg: &Config) -> anyhow::Result<()> {
     let user = std::env::var("AGENT_USER").ok().filter(|u| !u.is_empty());
     let owner = std::env::var("AGENT_ROLE").is_ok_and(|r| r == "owner");
     let who = Who { session: &session, user: user.as_deref() };
-    let allowed = |name: &str| owner || !OWNER_ONLY.contains(&name);
+    // From the KD.tv app: no Confirm card there, so no proposals; show_in_app only there.
+    let app = std::env::var("AGENT_APP").is_ok_and(|v| v == "1");
+    let allowed = |name: &str| allowed_tool(name, owner, app);
     let tools = tools();
 
     let stdin = std::io::stdin();
@@ -234,4 +258,21 @@ pub fn serve(cfg: &Config) -> anyhow::Result<()> {
         out.flush()?;
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{allowed_tool, tools};
+
+    #[test]
+    fn the_app_gets_look_ups_and_show_in_app_but_no_proposals() {
+        let names: Vec<&str> = tools().iter().map(|t| t.name).collect();
+        let app_tools: Vec<&str> = names.iter().copied().filter(|n| allowed_tool(n, false, true)).collect();
+        assert!(app_tools.contains(&"show_in_app") && app_tools.contains(&"qmjhl_games") && app_tools.contains(&"find_title"));
+        assert!(!app_tools.iter().any(|n| n.starts_with("propose_")));
+        assert!(!app_tools.contains(&"read_log"));
+        let site_tools: Vec<&str> = names.iter().copied().filter(|n| allowed_tool(n, false, false)).collect();
+        assert!(site_tools.contains(&"propose_recording") && !site_tools.contains(&"show_in_app"));
+        assert!(allowed_tool("read_log", true, false) && !allowed_tool("read_log", false, false));
+    }
 }

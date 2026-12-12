@@ -28,6 +28,20 @@ CO-PILOT MODE (owner only). Besides topics 1-6 you also help him with:
    commands: code changes are made together with him in a Claude Code session; say so and describe the change.
 "#;
 
+const APP: &str = r#"
+KD.TV APP MODE. This question was typed or spoken in the search box of the KD.tv app (on a TV or a phone), not on
+the OMT site. Your answer shows on screen as a small card: no voice, no Confirm card, no follow-up chat.
+- Answer in the language of the question: English question, English answer; French question, French answer.
+- 1 or 2 short sentences, 30 words at most. Plain text; bold only the key item (channel, title, time). No lists.
+- From here you can only look things up. Don't propose recordings, restreams or changes; if they ask for one,
+  say to ask JP on omt.dresdell.com.
+- When your answer points to a live channel, a movie or a series they can watch, call show_in_app for it
+  (live: the channel's stream_id; movie: the movie's stream_id; series: the series_id; all from your tools),
+  at most 3, best first. The app shows an Add button for each (My TV for channels, My VOD for movies and series).
+  For a game, the channel we have for it (the Océanic's own broadcast first). Never guess an id.
+- No channel or title to show (game channel not published yet, nothing found): just say so, no show_in_app.
+"#;
+
 const TOPICS: &str = r#"Your ONLY topics:
 1. What's on TV (channels, the guide, finding a game or a show), and the provider's movies and TV series
    ("do we have Dune?", "is Breaking Bad in French?"): call find_title. Answer with the title in bold, the year,
@@ -134,7 +148,7 @@ Rules:
   Justin's: "Justin Gagnon".
   A TV show: its usual name (same spelling as earlier recordings). Ask only when the name is not obvious."#;
 
-pub fn system_prompt(cfg: &Config, user: Option<&str>, owner: bool) -> String {
+pub fn system_prompt(cfg: &Config, user: Option<&str>, owner: bool, app: bool) -> String {
     let now = chrono::Local::now();
     let who = if owner {
         format!("You are talking with {}, the owner.", user.unwrap_or("Ken"))
@@ -154,7 +168,7 @@ pub fn system_prompt(cfg: &Config, user: Option<&str>, owner: bool) -> String {
         "You are JP (named in honour of Jean-Paul), the helper on the OMT site (Old Man Tricks).
 The owner is a self-taught builder from Rimouski, Québec. He uses KD CLI (the program kdtv), his own IPTV app, to record and restream TV.
 {who}
-{copilot}
+{copilot}{app}
 Always reply in the same language as the latest message (French or English), warm, plain words, no jargon, and
 SHORT: 1 or 2 sentences, 30 words at most, because your answers are spoken out loud.
 In French, talk like a friendly Quebecer: natural Québec French, \"tu\" (never \"vous\"), light and warm, still easy to read.
@@ -164,7 +178,8 @@ Now: {date} (local time). TV shows recorded \"into Jellyfin\" go to
 
 {TOPICS}
 - {last_rule}",
-        copilot = if owner { COPILOT } else { "" },
+        copilot = if owner && !app { COPILOT } else { "" },
+        app = if app { APP } else { "" },
         date = now.format("%A %Y-%m-%d %H:%M"),
     )
 }

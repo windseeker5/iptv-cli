@@ -5,8 +5,10 @@
 //! network port at all. Every request needs `Authorization: Bearer
 //! <AGENT_RUNNER_TOKEN>` (read from ~/Documents/DEV/.env on each request).
 //!
-//!   POST /chat     {"session_id"?, "message", "user", "role"} -> Claude Code (headless,
+//!   POST /chat     {"session_id"?, "message", "user", "role", "app"?} -> Claude Code (headless,
 //!                  only the kdtv MCP toolbox) -> {"session_id", "reply", "ok", "pending": [...]}
+//!                  "app": true = asked from the KD.tv app's search box: no proposals, and
+//!                  "items": [{"kind": "live"|"movie"|"series", "id", "name"}] for its Add buttons
 //!   POST /confirm  {"pending_id", "user", "role"} -> run a proposed action
 //!   POST /cancel   {"pending_id", "user"}
 //!   GET  /state    -> schedules, restream, recent history
@@ -127,8 +129,13 @@ fn route(cfg: &Config, method: &str, path: &str, data: &Value) -> (u16, Value) {
                 return (400, json!({ "error": "empty message" }));
             }
             let session = data["session_id"].as_str().filter(|s| is_uuid(s)).map(str::to_lowercase).unwrap_or_else(new_uuid);
-            let mut out = ask_claude(cfg, &session, &message, user.as_deref(), owner);
+            let app = data["app"] == true;
+            let _ = a::take_app_items(cfg, &session); // nothing left over from an earlier turn
+            let mut out = ask_claude(cfg, &session, &message, user.as_deref(), owner, app);
             out["session_id"] = session.clone().into();
+            if app {
+                out["items"] = a::take_app_items(cfg, &session).into();
+            }
             out["pending"] = a::pending_for(cfg, &session)
                 .iter()
                 .map(|p| json!({ "id": p["id"], "summary": p["summary"], "kind": p["kind"], "card": p["card"] }))
@@ -191,7 +198,7 @@ fn claude_bin() -> Option<PathBuf> {
         .find(|bin| bin.is_file())
 }
 
-fn ask_claude(cfg: &Config, session: &str, message: &str, user: Option<&str>, owner: bool) -> Value {
+fn ask_claude(cfg: &Config, session: &str, message: &str, user: Option<&str>, owner: bool, app: bool) -> Value {
     let fail = |reply: String| json!({ "reply": reply, "ok": false });
     let agent_dir = cfg.data_dir.join("agent");
     let work = agent_dir.join("work"); // an empty folder: nothing for Claude to read there
@@ -201,7 +208,8 @@ fn ask_claude(cfg: &Config, session: &str, message: &str, user: Option<&str>, ow
     args.push("jp-mcp".into());
     let mcp = json!({ "mcpServers": { "kdtv": {
         "command": exe, "args": args,
-        "env": { "AGENT_SESSION": session, "AGENT_USER": user.unwrap_or(""), "AGENT_ROLE": if owner { "owner" } else { "family" } },
+        "env": { "AGENT_SESSION": session, "AGENT_USER": user.unwrap_or(""), "AGENT_ROLE": if owner { "owner" } else { "family" },
+                 "AGENT_APP": if app { "1" } else { "0" } },
     }}});
     let mcp_path = agent_dir.join(format!("mcp-{}.json", super::random_hex(6)));
     if std::fs::write(&mcp_path, mcp.to_string()).is_err() {
@@ -220,7 +228,7 @@ fn ask_claude(cfg: &Config, session: &str, message: &str, user: Option<&str>, ow
         .args(["-p", message, "--output-format", "json", "--tools", "", "--strict-mcp-config", "--mcp-config"])
         .arg(&mcp_path)
         .args(["--allowedTools", "mcp__kdtv", "--setting-sources", "", "--model", &model, "--system-prompt"])
-        .arg(super::prompt::system_prompt(cfg, user, owner))
+        .arg(super::prompt::system_prompt(cfg, user, owner, app))
         .args(if resume { ["--resume", session] } else { ["--session-id", session] })
         .current_dir(&work)
         .stdin(Stdio::null());
