@@ -107,12 +107,12 @@ pub fn find_title(cfg: &Config, query: &str, language: &str) -> Value {
     found_series.sort_by_key(|(t, _)| rank(t));
 
     let movie_rows: Vec<Value> = found_movies.iter().take(SHOWN).map(|(t, m)| json!({
-        "title": t.title, "language": t.language, "4k": t.uhd,
+        "stream_id": m.stream_id, "title": t.title, "language": t.language, "4k": t.uhd,
         "year": m.year.clone().or_else(|| t.year.clone()), "category": m.category, "genre": m.genre, "rating": m.rating,
     })).collect();
     // Seasons and episodes only for the top few: each one not seen before is a provider call.
     let series_rows: Vec<Value> = found_series.iter().take(SHOWN).enumerate().map(|(i, (t, s))| {
-        let mut row = json!({ "title": t.title, "language": t.language, "category": s.category, "genre": s.genre, "rating": s.rating });
+        let mut row = json!({ "series_id": s.series_id, "title": t.title, "language": t.language, "category": s.category, "genre": s.genre, "rating": s.rating });
         if i < 3 {
             row["plot"] = json!(s.plot.as_ref().map(|p| p.chars().take(200).collect::<String>()));
             if let Some((seasons, episodes)) = season_count(cfg, &db, s.series_id) {
@@ -186,6 +186,58 @@ pub fn restream_status(cfg: &Config) -> Value {
         Some(a) => json!({ "live": true, "channel_name": a.channel_name, "since": a.started_at, "watch_at": cfg.watch_url }),
         None => json!({ "live": false }),
     }
+}
+
+// ── the KD.tv app's answer card ─────────────────────────────────────────
+
+/// Most items one answer card shows.
+const APP_ITEMS_MAX: usize = 3;
+
+fn app_items_file(agent: &Path, session: &str) -> PathBuf {
+    let safe: String = session.chars().filter(|c| c.is_ascii_alphanumeric() || *c == '-').collect();
+    agent.join("app").join(format!("{safe}.json"))
+}
+
+/// JP points the app at a channel, movie or series it found: the app's answer card
+/// shows an "Add to My TV" / "Add to My VOD" button for it. Changes nothing here.
+pub fn show_in_app(cfg: &Config, session: &str, kind: &str, id: i64, name: &str) -> Value {
+    show_in_app_at(&agent_dir(cfg), session, kind, id, name)
+}
+
+fn show_in_app_at(agent: &Path, session: &str, kind: &str, id: i64, name: &str) -> Value {
+    if !["live", "movie", "series"].contains(&kind) {
+        return error("kind must be live, movie or series");
+    }
+    if id <= 0 {
+        return error("give the stream_id (live, movie) or series_id (series) your tools returned");
+    }
+    let name: String = name.trim().chars().take(120).collect();
+    let file = app_items_file(agent, session);
+    let mut items: Vec<Value> = std::fs::read_to_string(&file).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
+    if items.iter().any(|i| i["kind"] == kind && i["id"] == id) {
+        return json!({ "ok": true, "note": "already on the card" });
+    }
+    if items.len() >= APP_ITEMS_MAX {
+        return error(format!("the card already shows {APP_ITEMS_MAX} items"));
+    }
+    items.push(json!({ "kind": kind, "id": id, "name": name }));
+    let saved = file.parent().map_or(Ok(()), std::fs::create_dir_all).and_then(|_| std::fs::write(&file, json!(items).to_string()));
+    match saved {
+        Ok(()) => json!({ "ok": true, "note": "The app shows it with an Add button under your answer." }),
+        Err(e) => error(format!("could not save it: {e}")),
+    }
+}
+
+/// What JP pointed at during this turn, cleared for the next one.
+pub fn take_app_items(cfg: &Config, session: &str) -> Vec<Value> {
+    take_app_items_at(&agent_dir(cfg), session)
+}
+
+fn take_app_items_at(agent: &Path, session: &str) -> Vec<Value> {
+    let file = app_items_file(agent, session);
+    let items = std::fs::read_to_string(&file).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
+    let _ = std::fs::remove_file(&file);
+    items
 }
 
 // ── proposals (pending until confirmed) ──────────────────────────────────
@@ -559,7 +611,29 @@ fn file_name(path: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::Title;
+    use super::{show_in_app_at, take_app_items_at, Title};
+
+    #[test]
+    fn app_items_are_kept_per_session_checked_and_taken_once() {
+        let dir = std::env::temp_dir().join(format!("kdtv-app-items-{}", crate::jp::random_hex(6)));
+        let s = "0e2c6a3e-1b4f-4c4e-9a51-2f6d8c1b7a10";
+        assert!(show_in_app_at(&dir, s, "live", 1234, "TVA Sports").get("error").is_none());
+        assert!(show_in_app_at(&dir, s, "live", 1234, "TVA Sports")["note"].as_str().unwrap().contains("already"));
+        assert!(show_in_app_at(&dir, s, "movie", 55, "Dune").get("error").is_none());
+        assert!(show_in_app_at(&dir, s, "channel", 1, "x").get("error").is_some());
+        assert!(show_in_app_at(&dir, s, "series", 0, "x").get("error").is_some());
+        assert!(show_in_app_at(&dir, s, "series", 9, "Bluey").get("error").is_none());
+        assert!(show_in_app_at(&dir, s, "series", 10, "One too many").get("error").is_some());
+        assert!(take_app_items_at(&dir, "another-session").is_empty());
+        let items = take_app_items_at(&dir, s);
+        let got: Vec<(String, i64)> = items.iter().map(|i| (i["kind"].as_str().unwrap().to_string(), i["id"].as_i64().unwrap())).collect();
+        assert_eq!(got, [("live".to_string(), 1234), ("movie".to_string(), 55), ("series".to_string(), 9)]);
+        assert!(take_app_items_at(&dir, s).is_empty());
+        // A session id can't reach outside the folder.
+        assert!(show_in_app_at(&dir, "../../evil", "live", 1, "x").get("error").is_none());
+        assert!(dir.join("app/evil.json").is_file());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 
     #[test]
     fn titles_lose_their_language_4k_and_year() {
