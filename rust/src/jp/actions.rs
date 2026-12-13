@@ -94,9 +94,9 @@ pub fn find_title(cfg: &Config, query: &str, language: &str) -> Value {
     };
     let wanted = |t: &Title| languages.is_empty() || languages.contains(&t.language);
     // Exact title first, then titles starting with it, then the rest; QC before FR before EN.
-    let q = query.trim().to_lowercase();
+    let q = db::fold(query.trim()).replace(['’', '‘'], "'");
     let rank = |t: &Title| {
-        let title = t.title.to_lowercase();
+        let title = db::fold(&t.title).replace(['’', '‘'], "'");
         let fit = if title == q { 0 } else if title.starts_with(&q) { 1 } else { 2 };
         (fit, languages.iter().position(|l| *l == t.language).unwrap_or(99), title)
     };

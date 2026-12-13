@@ -19,6 +19,7 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::LazyLock;
+use crate::db::fold;
 
 const FEED: &str = "https://lscluster.hockeytech.com/feed/?feed=modulekit&key=f322673b6bcae299&client_code=lhjmq&fmt=json";
 const WATCH_URL: &str = "https://www.flohockey.tv/leagues/10826800-ligue-de-hockey-junior-maritimes-quebec-lhjmq";
@@ -100,24 +101,6 @@ fn find_player(name: &str) -> Option<&'static Player> {
         return PLAYERS.first();
     }
     PLAYERS.iter().find(|p| fold(p.name).split(' ').any(|part| wanted.split(' ').any(|w| w == part)))
-}
-
-/// Lower case without accents, so "Océanic", "Oceanic" and "OCEANIC" all match.
-fn fold(text: &str) -> String {
-    let mut out = String::with_capacity(text.len());
-    for c in text.to_lowercase().chars() {
-        match c {
-            'à' | 'â' | 'ä' => out.push('a'),
-            'ç' => out.push('c'),
-            'é' | 'è' | 'ê' | 'ë' => out.push('e'),
-            'î' | 'ï' => out.push('i'),
-            'ô' | 'ö' => out.push('o'),
-            'œ' => out.push_str("oe"),
-            'ù' | 'û' | 'ü' => out.push('u'),
-            _ => out.push(c),
-        }
-    }
-    out
 }
 
 // ── the refresh (`kdtv qmjhl --refresh`, three times a day) ───────────────
