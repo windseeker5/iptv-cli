@@ -11,6 +11,44 @@ use std::path::Path;
 
 pub struct Db(Connection);
 
+/// Lower case without accents, so "Océanic", "Oceanic" and "OCEANIC" all match.
+pub fn fold(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for c in text.to_lowercase().chars() {
+        match c {
+            'à' | 'á' | 'â' | 'ä' => out.push('a'),
+            'ç' => out.push('c'),
+            'é' | 'è' | 'ê' | 'ë' => out.push('e'),
+            'í' | 'î' | 'ï' => out.push('i'),
+            'ó' | 'ô' | 'ö' => out.push('o'),
+            'œ' => out.push_str("oe"),
+            'ú' | 'ù' | 'û' | 'ü' => out.push('u'),
+            'ñ' => out.push('n'),
+            _ => out.push(c),
+        }
+    }
+    out
+}
+
+/// The words of a search, each as a LIKE pattern on fold(name). Apostrophes split words:
+/// the provider writes "C’est comme ça que je t’aime" with curly ones, people type "c'est".
+fn like_words(query: &str) -> Vec<String> {
+    fold(query)
+        .split(|c: char| c.is_whitespace() || matches!(c, '\'' | '’' | '‘' | '`' | '´'))
+        .filter(|w| !w.is_empty())
+        .map(|w| format!("%{w}%"))
+        .collect()
+}
+
+/// fold() inside SQL, so a search compares names the same way.
+fn add_fold(conn: &Connection) -> Result<()> {
+    use rusqlite::functions::FunctionFlags;
+    conn.create_scalar_function("fold", 1, FunctionFlags::SQLITE_UTF8 | FunctionFlags::SQLITE_DETERMINISTIC, |ctx| {
+        Ok(ctx.get::<Option<String>>(0)?.map(|s| fold(&s)))
+    })?;
+    Ok(())
+}
+
 #[derive(Serialize, Clone, Debug, PartialEq)]
 pub struct Channel {
     pub stream_id: i64,
@@ -51,16 +89,17 @@ impl Db {
         let conn = Connection::open_with_flags(&path, OpenFlags::SQLITE_OPEN_READ_ONLY)
             .with_context(|| format!("opening {}", path.display()))?;
         conn.busy_timeout(std::time::Duration::from_secs(2))?;
+        add_fold(&conn)?;
         Ok(Db(conn))
     }
 
     /// Channels whose name contains every word of `query` (any case), like the Python search.
     pub fn search_channels(&self, query: &str, limit: usize) -> Result<Vec<Channel>> {
-        let words: Vec<String> = query.split_whitespace().map(|w| format!("%{w}%")).collect();
+        let words = like_words(query);
         if words.is_empty() {
             return Ok(vec![]);
         }
-        let conditions = vec!["name LIKE ?"; words.len()].join(" AND ");
+        let conditions = vec!["fold(name) LIKE ?"; words.len()].join(" AND ");
         let sql = format!(
             "SELECT stream_id, name, category_name FROM live_streams WHERE {conditions} ORDER BY name LIMIT {limit}"
         );
@@ -235,12 +274,13 @@ impl Db {
         let conn = Connection::open_with_flags(&path, OpenFlags::SQLITE_OPEN_READ_WRITE)
             .with_context(|| format!("opening {}", path.display()))?;
         conn.busy_timeout(std::time::Duration::from_secs(10))?;
+        add_fold(&conn)?;
         Ok(Db(conn))
     }
 
     fn search(&self, table: &str, columns: &str, query: &str, limit: usize) -> Result<(String, Vec<String>)> {
-        let words: Vec<String> = query.split_whitespace().map(|w| format!("%{w}%")).collect();
-        let conditions = vec!["name LIKE ?"; words.len().max(1)].join(" AND ");
+        let words = like_words(query);
+        let conditions = vec!["fold(name) LIKE ?"; words.len().max(1)].join(" AND ");
         Ok((format!("SELECT {columns} FROM {table} WHERE {conditions} ORDER BY name LIMIT {limit}"), words))
     }
 
@@ -533,6 +573,13 @@ pub fn short_time(ts: i64) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn search_words_ignore_accents_and_apostrophes() {
+        assert_eq!(like_words("c'est comme ça que je t'aime"), ["%c%", "%est%", "%comme%", "%ca%", "%que%", "%je%", "%t%", "%aime%"]);
+        assert_eq!(like_words("C’est  COMME ca"), ["%c%", "%est%", "%comme%", "%ca%"]);
+        assert_eq!(fold("Télé-Québec Œuvre"), "tele-quebec oeuvre");
+    }
 
     fn db_with(rows: &[(i64, i64, &str)]) -> Db {
         let conn = Connection::open_in_memory().unwrap();
